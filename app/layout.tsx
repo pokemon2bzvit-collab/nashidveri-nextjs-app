@@ -20,7 +20,7 @@ const storeSchema = {
   url: siteUrl,
   logo: absoluteUrl("/nashi-dveri-logo-v4.png"),
   image: absoluteUrl("/nashi-dveri-logo-v4.png"),
-  telephone: ["+380950729341", "+380688155408"],
+  telephone: ["+380673124021", "+380688155408"],
   email: "nashidveri.uzh@gmail.com",
   priceRange: "₴₴",
   currenciesAccepted: "UAH",
@@ -29,7 +29,7 @@ const storeSchema = {
   hasMap: "https://www.google.com/maps/search/?api=1&query=вул.+Івана+Чендея,+44,+Ужгород,+88000",
   address: { "@type": "PostalAddress", streetAddress: "вулиця Івана Чендея, 44", addressLocality: "Ужгород", addressRegion: "Закарпатська область", postalCode: "88000", addressCountry: "UA" },
   contactPoint: [
-    { "@type": "ContactPoint", telephone: "+380950729341", contactType: "sales", areaServed: "UA", availableLanguage: ["uk"] },
+    { "@type": "ContactPoint", telephone: "+380673124021", contactType: "sales", areaServed: "UA", availableLanguage: ["uk"] },
     { "@type": "ContactPoint", telephone: "+380688155408", contactType: "sales", areaServed: "UA", availableLanguage: ["uk"] },
   ],
   openingHoursSpecification: [
