@@ -52,7 +52,7 @@ export const toCatalogCardProduct = (product: Product): CatalogCardProduct => {
   const decorOptions = (product.options || [])
     .filter((option) => (option.group === "color" || option.group === "finish") && visibleVariantKeys.has(`${option.group}:${option.label}`))
     .map(({ group, label, swatch, image }) => ({ group, label, swatch, image }));
-  const description = product.description.replace(/\s+/g, " ").trim().slice(0, 280);
+  const description = product.description.replace(/\s+/g, " ").trim();
   return {
     slug: product.slug, category: product.category, brand: product.brand, collection: product.collection, name: product.name,
     material: product.material, style: product.style, color: product.color, price: product.price, image: catalogCardImage(product), description,
