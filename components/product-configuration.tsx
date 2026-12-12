@@ -4,6 +4,8 @@ import { Check, ChevronRight, Image as ImageIcon, Palette, RotateCcw, SlidersHor
 import { useEffect, useMemo, useState } from "react";
 import type { ProductOption, ProductVariant } from "@/lib/catalog";
 
+const normalizeSelection = (value: string | undefined) => (value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("uk");
+
 type ProductConfigurationProps = {
   options: ProductOption[];
   variants: ProductVariant[];
@@ -42,7 +44,7 @@ export function ProductConfiguration({ options, variants, onImageChange, activeV
   // виробник не підтвердив точним зображенням.
   const hasCompleteVariantCoverage = Boolean(visualVariants.length) && groups.every((group) => {
     const groupKey = group[0].group;
-    return group.every((option) => visualVariants.some((variant) => variant.selections[groupKey] === option.label));
+    return group.every((option) => visualVariants.some((variant) => normalizeSelection(variant.selections[groupKey]) === normalizeSelection(option.label)));
   }) && visualVariants.every((variant) => groups.every((group) => Boolean(variant.selections[group[0].group])));
   const usesInstantConfiguration = hasCompleteVariantCoverage || isConfigurationProduct;
   const configurationNoun = isGlassOnly ? "скло" : isConfigurationProduct ? "комплектацію" : "декор";
@@ -63,12 +65,12 @@ export function ProductConfiguration({ options, variants, onImageChange, activeV
   const [hasAppliedSelection, setHasAppliedSelection] = useState(false);
 
   const hasPhotoForOption = (groupKey: string, label: string) => visualVariants.some(
-    (variant) => Boolean(variant.image) && variant.selections[groupKey] === label,
+    (variant) => Boolean(variant.image) && normalizeSelection(variant.selections[groupKey]) === normalizeSelection(label),
   );
   const selectedIndexFor = (group: ProductOption[], selection: Record<string, number>) => {
     const savedIndex = selection[group[0].group];
     if (savedIndex !== undefined) return savedIndex;
-    const defaultIndex = group.findIndex((option) => visualVariants[0]?.selections[group[0].group] === option.label);
+    const defaultIndex = group.findIndex((option) => normalizeSelection(visualVariants[0]?.selections[group[0].group]) === normalizeSelection(option.label));
     if (defaultIndex >= 0) return defaultIndex;
     const firstWithPhoto = group.findIndex((option) => hasPhotoForOption(group[0].group, option.label));
     return firstWithPhoto >= 0 ? firstWithPhoto : 0;
@@ -87,13 +89,13 @@ export function ProductConfiguration({ options, variants, onImageChange, activeV
     [draftSelected, groups, variants],
   );
   const matchingVariant = useMemo(
-    () => variants.find((variant) => Object.entries(variant.selections).every(([group, label]) => selectionValues[group] === label)),
+    () => variants.find((variant) => Object.entries(variant.selections).every(([group, label]) => normalizeSelection(selectionValues[group]) === normalizeSelection(label))),
     [selectionValues, variants],
   );
   const activeVariantIsSynced = !activeVariant || Object.entries(activeVariant.selections)
-    .every(([group, label]) => selectionValues[group] === label);
+    .every(([group, label]) => normalizeSelection(selectionValues[group]) === normalizeSelection(label));
   const draftMatchingVariant = useMemo(
-    () => variants.find((variant) => Object.entries(variant.selections).every(([group, label]) => draftSelectionValues[group] === label)),
+    () => variants.find((variant) => Object.entries(variant.selections).every(([group, label]) => normalizeSelection(draftSelectionValues[group]) === normalizeSelection(label))),
     [draftSelectionValues, variants],
   );
   const hasVisualPreview = Boolean(matchingVariant?.image);
@@ -101,7 +103,7 @@ export function ProductConfiguration({ options, variants, onImageChange, activeV
   useEffect(() => {
     if (!activeVariant) return;
     const selectionForVariant = Object.fromEntries(groups.map((group) => {
-      const index = group.findIndex((option) => option.label === activeVariant.selections[group[0].group]);
+      const index = group.findIndex((option) => normalizeSelection(option.label) === normalizeSelection(activeVariant.selections[group[0].group]));
       return [group[0].group, index >= 0 ? index : 0];
     }));
     setSelected(selectionForVariant);
@@ -139,7 +141,7 @@ export function ProductConfiguration({ options, variants, onImageChange, activeV
     if (!group) return;
     const nextSelection = { ...selected, [groupKey]: index };
     const nextValues = Object.fromEntries(groups.map((item) => [item[0].group, item[selectedIndexFor(item, nextSelection)]?.label || ""]));
-    const nextVariant = variants.find((variant) => Object.entries(variant.selections).every(([key, label]) => nextValues[key] === label)) || null;
+    const nextVariant = variants.find((variant) => Object.entries(variant.selections).every(([key, label]) => normalizeSelection(nextValues[key]) === normalizeSelection(label))) || null;
 
     setSelected(nextSelection);
     setDraftSelected(nextSelection);
@@ -189,8 +191,8 @@ export function ProductConfiguration({ options, variants, onImageChange, activeV
             <div className={isVisualColorRow ? "flex gap-2 overflow-x-auto pb-1" : "grid grid-cols-2 gap-2 sm:grid-cols-3"}>
               {group.map((option, index) => {
                 const isSelected = selectedIndex === index;
-                const isAvailable = isConfigurationProduct || visualVariants.some((variant) => Object.entries(variant.selections).every(([key, label]) => key === groupKey ? label === option.label : label === selectionValues[key]));
-                const variant = visualVariants.find((item) => item.selections[groupKey] === option.label && Object.entries(item.selections).every(([key, label]) => key === groupKey || label === selectionValues[key]));
+                const isAvailable = isConfigurationProduct || visualVariants.some((variant) => Object.entries(variant.selections).every(([key, label]) => key === groupKey ? normalizeSelection(label) === normalizeSelection(option.label) : normalizeSelection(label) === normalizeSelection(selectionValues[key])));
+                const variant = visualVariants.find((item) => normalizeSelection(item.selections[groupKey]) === normalizeSelection(option.label) && Object.entries(item.selections).every(([key, label]) => key === groupKey || normalizeSelection(label) === normalizeSelection(selectionValues[key])));
                 return <button type="button" disabled={!isAvailable} key={`${option.group}-${option.label}`} onClick={() => applyDirectSelection(groupKey, index)} className={`flex min-h-12 items-center gap-2 rounded-xl border p-2 text-left text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${isVisualColorRow ? "w-20 shrink-0 flex-col justify-start" : ""} ${isSelected ? "border-ink bg-ink text-white shadow-sm" : "border-stone-200 bg-[#faf9f7] text-stone-700 hover:border-clay"}`}>
                   {variant?.image && <img src={variant.image} alt="" className={`${isVisualColorRow ? "h-14 w-full" : "h-9 w-7"} shrink-0 rounded-md bg-white object-contain`} />}
                   <span className={`${isVisualColorRow ? "w-full text-center" : ""} line-clamp-2`}>{option.label}</span>
@@ -232,7 +234,7 @@ export function ProductConfiguration({ options, variants, onImageChange, activeV
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {group.map((option, index) => {
                   const isSelected = selectedIndex === index;
-                  const isAvailable = visualVariants.some((variant) => Object.entries(variant.selections).every(([key, label]) => key === groupKey ? label === option.label : label === draftSelectionValues[key]));
+                  const isAvailable = visualVariants.some((variant) => Object.entries(variant.selections).every(([key, label]) => key === groupKey ? normalizeSelection(label) === normalizeSelection(option.label) : normalizeSelection(label) === normalizeSelection(draftSelectionValues[key])));
                   return <button type="button" disabled={!isAvailable} key={`${option.group}-${option.label}`} onClick={() => selectOption(groupKey, index)} className={`relative flex min-h-[4.25rem] items-center gap-2 rounded-xl border p-2.5 text-left text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-55 ${isSelected ? "border-ink bg-ink text-white shadow-sm" : "border-stone-200 bg-white text-stone-700 hover:border-clay"}`}>
                     {option.image ? <img src={option.image} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" /> : option.swatch ? <span aria-hidden="true" className={`h-7 w-7 shrink-0 rounded-full border border-black/10 ${isSelected ? "ring-1 ring-white" : ""}`} style={{ backgroundColor: option.swatch }} /> : <ImageIcon size={18} className={isSelected ? "text-white" : "text-clay"} />}
                     <span className="line-clamp-2 pr-5">{option.label}</span>{isSelected && <Check size={14} className="absolute right-2 top-2" />}{!isAvailable && <span className="absolute bottom-1.5 right-2 text-[9px] font-semibold normal-case tracking-normal text-stone-500">Немає фото</span>}

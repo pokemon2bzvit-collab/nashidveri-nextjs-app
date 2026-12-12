@@ -7,6 +7,8 @@ import { ProductConfiguration } from "@/components/product-configuration";
 import type { Product, ProductMedia, ProductOption, ProductVariant } from "@/lib/catalog";
 import { getCollectionDisplayName } from "@/lib/collection-descriptions";
 
+const normalizeSelection = (value: string | undefined) => (value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("uk");
+
 export function ProductMediaGallery({ product }: { product: Product }) {
   const media = product.media || [];
   const isTaggedVariantPhoto = (item: ProductMedia) => item.label?.startsWith("glass:") || item.label?.startsWith("config:") || false;
@@ -20,7 +22,7 @@ export function ProductMediaGallery({ product }: { product: Product }) {
   }, [product.options]);
   const hasCompleteVariantCoverage = Boolean(visualVariants.length) && optionGroups.every((group) => {
     const groupKey = group[0]?.group;
-    return Boolean(groupKey) && group.every((option) => visualVariants.some((variant) => variant.selections[groupKey] === option.label));
+    return Boolean(groupKey) && group.every((option) => visualVariants.some((variant) => normalizeSelection(variant.selections[groupKey]) === normalizeSelection(option.label)));
   }) && visualVariants.every((variant) => optionGroups.every((group) => Boolean(variant.selections[group[0]?.group || ""])));
   const variantGallery: ProductMedia[] = useMemo(() => visualVariants
     .map((variant) => ({
@@ -73,7 +75,7 @@ export function ProductMediaGallery({ product }: { product: Product }) {
     if (!usesVariantThumbnailGallery || !activeVariant || !activeOptionGroup) return variantGallery;
     const filterKeys = [activeOptionGroup];
     return visualVariants
-      .filter((variant) => filterKeys.every((key) => variant.selections[key] === activeVariant.selections[key]))
+      .filter((variant) => filterKeys.every((key) => normalizeSelection(variant.selections[key]) === normalizeSelection(activeVariant.selections[key])))
       .map((variant) => ({
         kind: "gallery" as const,
         label: Object.values(variant.selections).join(" · "),
