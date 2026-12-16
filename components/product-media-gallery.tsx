@@ -8,6 +8,7 @@ import type { Product, ProductMedia, ProductOption, ProductVariant } from "@/lib
 import { getCollectionDisplayName } from "@/lib/collection-descriptions";
 
 const normalizeSelection = (value: string | undefined) => (value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("uk");
+const imageStem = (image: string) => image.split("?")[0].split("/").pop()?.replace(/\.(avif|webp|png|jpe?g)$/i, "") || image;
 
 export function ProductMediaGallery({ product }: { product: Product }) {
   const media = product.media || [];
@@ -71,8 +72,17 @@ export function ProductMediaGallery({ product }: { product: Product }) {
   // після натискання кольору — усі фото цього декору.
   const selectedVariantThumbnailGallery = useMemo(() => {
     // Звичайний клік по мініатюрі не є вибором декору: тоді зберігаємо
-    // весь початковий ряд і змінюємо тільки головне фото.
-    if (!usesVariantThumbnailGallery || !activeVariant || !activeOptionGroup) return variantGallery;
+    // усі доступні фото й змінюємо тільки головне фото.
+    if (!usesVariantThumbnailGallery || !activeVariant || !activeOptionGroup) {
+      const seen = new Set(variantGallery.map((item) => imageStem(item.image)));
+      const additionalGallery = gallery.filter((item) => {
+        const stem = imageStem(item.image);
+        if (seen.has(stem)) return false;
+        seen.add(stem);
+        return true;
+      });
+      return [...variantGallery, ...additionalGallery];
+    }
     const filterKeys = [activeOptionGroup];
     return visualVariants
       .filter((variant) => filterKeys.every((key) => normalizeSelection(variant.selections[key]) === normalizeSelection(activeVariant.selections[key])))
@@ -82,7 +92,7 @@ export function ProductMediaGallery({ product }: { product: Product }) {
         image: variant.image,
         sortOrder: variant.sortOrder,
       }));
-  }, [activeOptionGroup, activeVariant, usesVariantThumbnailGallery, variantGallery, visualVariants]);
+  }, [activeOptionGroup, activeVariant, gallery, usesVariantThumbnailGallery, variantGallery, visualVariants]);
   // Галерея показує ракурси тільки одного вибраного виконання. Не змішуємо
   // фото різних кольорів чи видів полотна в один ряд мініатюр.
   const displayedGallery = usesActiveVariantGallery
@@ -122,7 +132,6 @@ export function ProductMediaGallery({ product }: { product: Product }) {
     setActiveVariant(variant);
     setSelectedIndex(index);
   };
-  const imageStem = (image: string) => image.split("?")[0].split("/").pop()?.replace(/\.(avif|webp|png|jpe?g)$/i, "") || image;
   const selectGalleryPhoto = (item: ProductMedia, index: number) => {
     const variantIndex = visualVariants.findIndex((variant) => imageStem(variant.image) === imageStem(item.image));
     if (variantIndex >= 0) {
