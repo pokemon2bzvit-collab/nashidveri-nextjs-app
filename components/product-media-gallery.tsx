@@ -9,12 +9,16 @@ import { getCollectionDisplayName } from "@/lib/collection-descriptions";
 
 const normalizeSelection = (value: string | undefined) => (value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("uk");
 const imageStem = (image: string) => image.split("?")[0].split("/").pop()?.replace(/\.(avif|webp|png|jpe?g)$/i, "") || image;
+const emptyMedia: ProductMedia[] = [];
 
 export function ProductMediaGallery({ product }: { product: Product }) {
-  const media = product.media || [];
-  const isTaggedVariantPhoto = (item: ProductMedia) => item.label?.startsWith("glass:") || item.label?.startsWith("config:") || false;
-  const visualMedia = media.filter((item) => (item.kind === "main" || item.kind === "gallery") && !isTaggedVariantPhoto(item));
-  const gallery: ProductMedia[] = visualMedia.length ? visualMedia : [{ kind: "main", label: product.name, image: product.image, sortOrder: 0 }];
+  const media = product.media || emptyMedia;
+  // A thumbnail click must not rebuild the gallery and resync to the active decor.
+  const gallery = useMemo<ProductMedia[]>(() => {
+    const visualMedia = media.filter((item) => (item.kind === "main" || item.kind === "gallery")
+      && !item.label?.startsWith("glass:") && !item.label?.startsWith("config:"));
+    return visualMedia.length ? visualMedia : [{ kind: "main", label: product.name, image: product.image, sortOrder: 0 }];
+  }, [media, product.name, product.image]);
   const visualVariants = useMemo(() => (product.variants || []).filter((variant) => Boolean(variant.image)), [product.variants]);
   const optionGroups = useMemo(() => {
     const grouped = new Map<string, ProductOption[]>();
