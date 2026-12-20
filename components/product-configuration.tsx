@@ -3,6 +3,7 @@
 import { Check, ChevronRight, Image as ImageIcon, Palette, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ProductOption, ProductVariant } from "@/lib/catalog";
+import { publishProductSelection } from "@/lib/product-selection";
 
 const normalizeSelection = (value: string | undefined) => (value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("uk");
 
@@ -147,18 +148,22 @@ export function ProductConfiguration({ options, variants, onImageChange, activeV
     setDraftSelected(nextSelection);
     setHasAppliedSelection(true);
     onImageChange(nextVariant?.image || null, nextVariant, groupKey);
+    const configuration = groups.map((item) => `${item[0].groupLabel}: ${nextValues[item[0].group]}`);
+    publishProductSelection(productSlug, configuration);
     window.localStorage.setItem(`nashi-dveri-config-${productSlug}`, JSON.stringify({
-      configuration: groups.map((item) => `${item[0].groupLabel}: ${nextValues[item[0].group]}`).filter(Boolean),
+      configuration,
       image: nextVariant?.image || null,
     }));
   };
   const applySelection = () => {
     setSelected(draftSelected);
     setHasAppliedSelection(true);
+    onImageChange(draftMatchingVariant?.image || null, draftMatchingVariant || null);
     const configuration = groups.map((group) => {
       const option = group[selectedIndexFor(group, draftSelected)];
       return option ? `${option.groupLabel}: ${option.label}` : "";
     }).filter(Boolean);
+    publishProductSelection(productSlug, configuration);
     window.localStorage.setItem(`nashi-dveri-config-${productSlug}`, JSON.stringify({
       configuration,
       image: draftMatchingVariant?.image || null,

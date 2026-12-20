@@ -1,6 +1,7 @@
 "use client";
 
 import { Images, Palette, RotateCcw } from "lucide-react";
+import { publishProductSelection } from "@/lib/product-selection";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ImageLightbox } from "@/components/image-lightbox";
 import { ProductConfiguration } from "@/components/product-configuration";
@@ -131,6 +132,10 @@ export function ProductMediaGallery({ product }: { product: Product }) {
   const selectConfigurationPhoto = (index: number) => {
     const variant = visualVariants[index];
     if (!variant) return;
+    publishProductSelection(product.slug, Object.entries(variant.selections).filter(([, value]) => Boolean(value)).map(([group, value]) => {
+      const groupLabel = optionGroups.find((options) => options[0]?.group === group)?.[0].groupLabel;
+      return groupLabel ? `${groupLabel}: ${value}` : value;
+    }));
     setSelectedFromThumbnail(false);
     setOptionImage(variant.image);
     setActiveVariant(variant);
