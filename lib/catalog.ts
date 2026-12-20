@@ -1,3 +1,4 @@
+import { getSearchedModelCode, matchesCatalogModelCode } from "./catalog-model-code";
 import { importedProducts } from "./imported-catalog";
 import { addDurableCoveringDescription, createProductDescription, removeTetraUnsupportedDetails, shouldUseGeneratedDescription } from "./product-description";
 import { getCollectionDisplayName } from "./collection-descriptions";
@@ -82,7 +83,8 @@ export async function getCatalogBrowseData(query: CatalogBrowseQuery = {}): Prom
   const style = query.style || "all";
   const color = query.color || "all";
   const priceRange = query.priceRange || "all";
-  const search = (query.search || "").toLowerCase();
+  const search = (query.search || "").trim().toLowerCase();
+  const modelCode = getSearchedModelCode(search);
   const categoryProducts = all.filter((product) => category === "all" || product.category === category);
   const brandProducts = categoryProducts.filter((product) => brand === "all" || product.brand === brand);
   const priceValue = (price: string) => Number(price.replace(/[^\d]/g, "")) || null;
@@ -90,7 +92,7 @@ export async function getCatalogBrowseData(query: CatalogBrowseQuery = {}): Prom
     const price = priceValue(product.price);
     const matchesPrice = priceRange === "all" || (price !== null && ((priceRange !== "under-10000" || price < 10000) && (priceRange !== "10000-25000" || (price >= 10000 && price < 25000)) && (priceRange !== "over-25000" || price >= 25000)));
     const searchable = `${product.name} ${product.brand} ${product.collection} ${product.material} ${product.style} ${product.color} ${product.features.join(" ")} ${product.description}`.toLowerCase();
-    return (collection === "all" || product.collection === collection) && (material === "all" || product.material === material) && (style === "all" || product.style === style) && (color === "all" || product.color === color) && matchesPrice && searchable.includes(search);
+    return (collection === "all" || product.collection === collection) && (material === "all" || product.material === material) && (style === "all" || product.style === style) && (color === "all" || product.color === color) && matchesPrice && (searchable.includes(search) || (modelCode !== null && matchesCatalogModelCode(product.name, modelCode)));
   });
   const offset = Math.max(0, query.offset || 0);
   const limit = Math.min(48, Math.max(1, query.limit || 24));
